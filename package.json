@@ -1,0 +1,17 @@
+{
+  "name": "meme-generator",
+  "version": "1.0.0",
+  "description": "Gerador de memes com GIFs aleatórios",
+  "main": "index.html",
+  "scripts": {
+    "update-gifs": "node update-gifs-list.js"
+  },
+  "keywords": [
+    "gif",
+    "meme",
+    "generator"
+  ],
+  "author": "",
+  "license": "MIT"
+}
+

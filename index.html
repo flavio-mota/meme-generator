@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de GIFs Aleatórios</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .gif-container {
+            margin: 30px 0;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #f5f5f5;
+            min-height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gif-container img {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .loading {
+            color: #666;
+            font-size: 1.2em;
+            padding: 50px;
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 50px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        .error {
+            color: #e74c3c;
+            padding: 20px;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Boas Férias!</h1>
+        <div class="gif-container" id="gifContainer">
+            <div class="loading">Carregando GIF...</div>
+        </div>
+    </div>
+
+    <!-- Carrega a lista de GIFs da pasta gifs/ -->
+    <script src="gifs-list.js"></script>
+    <script>
+        // Usa a lista de GIFs do arquivo gifs-list.js
+        // Se a lista estiver vazia, mostra uma mensagem
+        const gifs = gifsList && gifsList.length > 0 ? gifsList : [];
+
+        // Função para obter um índice único baseado na data/hora
+        function getUniqueIndex() {
+            // Usa a data atual (ano + mês + dia) para gerar um índice
+            // Isso garante que o mesmo GIF seja mostrado durante o mesmo dia
+            // Para mudar a cada acesso, podemos usar timestamp ou sessionStorage
+            const now = new Date();
+            const dateString = now.getFullYear() + 
+                             String(now.getMonth() + 1).padStart(2, '0') + 
+                             String(now.getDate()).padStart(2, '0') + 
+                             String(now.getHours()).padStart(2, '0') + 
+                             String(Math.floor(now.getMinutes() / 5)).padStart(2, '0'); // Muda a cada 5 minutos
+            
+            // Converte a string em um número e usa módulo para obter índice válido
+            let hash = 0;
+            for (let i = 0; i < dateString.length; i++) {
+                hash = ((hash << 5) - hash) + dateString.charCodeAt(i);
+                hash = hash & hash; // Convert to 32bit integer
+            }
+            
+            return Math.abs(hash) % gifs.length;
+        }
+
+        // Função para obter um GIF aleatório diferente do último mostrado
+        function getRandomGif() {
+            // Tenta usar sessionStorage para rastrear o último GIF
+            let lastIndex = -1;
+            try {
+                lastIndex = parseInt(sessionStorage.getItem('lastGifIndex')) || -1;
+            } catch (e) {
+                // Se sessionStorage não estiver disponível, ignora
+            }
+
+            let newIndex;
+            let attempts = 0;
+            
+            // Se houver apenas um GIF, retorna ele
+            if (gifs.length === 1) {
+                return gifs[0];
+            }
+
+            // Tenta encontrar um GIF diferente do último
+            do {
+                // Usa uma combinação de índice único baseado em data e aleatoriedade
+                const uniqueIndex = getUniqueIndex();
+                const randomOffset = Math.floor(Math.random() * gifs.length);
+                newIndex = (uniqueIndex + randomOffset) % gifs.length;
+                attempts++;
+            } while (newIndex === lastIndex && attempts < 10);
+
+            // Salva o índice atual
+            try {
+                sessionStorage.setItem('lastGifIndex', newIndex.toString());
+            } catch (e) {
+                // Ignora erros de sessionStorage
+            }
+
+            return gifs[newIndex];
+        }
+
+        // Função para carregar e exibir um novo GIF
+        function loadNewGif() {
+            const container = document.getElementById('gifContainer');
+            
+            // Verifica se há GIFs disponíveis
+            if (gifs.length === 0) {
+                container.innerHTML = '<div class="error">Nenhum GIF encontrado na pasta gifs/.<br>Adicione GIFs na pasta e execute: <code>node update-gifs-list.js</code></div>';
+                return;
+            }
+            
+            container.innerHTML = '<div class="loading">Carregando GIF...</div>';
+
+            const gifUrl = getRandomGif();
+            const img = new Image();
+            
+            img.onload = function() {
+                container.innerHTML = `<img src="${gifUrl}" alt="GIF aleatório" />`;
+            };
+
+            img.onerror = function() {
+                container.innerHTML = '<div class="error">Erro ao carregar o GIF. Verifique se o arquivo existe na pasta gifs/.</div>';
+            };
+
+            img.src = gifUrl;
+        }
+
+        // Carrega um GIF quando a página é carregada
+        window.addEventListener('load', loadNewGif);
+    </script>
+</body>
+</html>
+
